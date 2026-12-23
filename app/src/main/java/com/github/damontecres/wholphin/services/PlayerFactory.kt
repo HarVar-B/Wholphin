@@ -143,7 +143,7 @@ class PlayerFactory
                                     /* maxBufferMs = */ 30_000,
                                     /* bufferForPlaybackMs = */ 2_500,
                                     /* bufferForPlaybackAfterRebufferMs = */ 5_000,
-                                ).setTargetBufferBytes(48 * 1024 * 1024)
+                                ).setTargetBufferBytes(72 * 1024 * 1024)
                                 .setPrioritizeTimeOverSizeThresholds(false)
                                 .setBackBuffer(5_000, false)
                                 .build()
