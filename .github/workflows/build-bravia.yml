@@ -1,0 +1,44 @@
+name: Build BRAVIA Debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - bravia-tuning
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs='-Xmx12g -XX:MaxMetaspaceSize=1024m'"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup environment
+        uses: ./.github/actions/setup
+
+      - name: Restore persistent debug keystore (keeps TV login on updates)
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            mkdir -p "$HOME/.android"
+            echo "$DEBUG_KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+            echo "Restored persistent debug.keystore"
+          else
+            echo "WARNING: DEBUG_KEYSTORE_B64 not set; using ephemeral key"
+          fi
+
+      - name: Build default debug APKs (side-by-side .debug, persistent key)
+        run: ./gradlew assembleDefaultDebug
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: wholphin-bravia-debug-apks
+          path: app/build/outputs/apk/default/debug/*.apk
+          retention-days: 14

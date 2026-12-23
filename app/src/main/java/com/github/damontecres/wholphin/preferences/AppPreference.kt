@@ -345,7 +345,7 @@ sealed interface AppPreference<Pref, T> {
             )
 
         const val MEGA_BIT = 1024 * 1024L
-        const val DEFAULT_BITRATE = 100 * MEGA_BIT
+        const val DEFAULT_BITRATE = 200 * MEGA_BIT
         val bitrateValues =
             listOf(
                 500 * 1024L,

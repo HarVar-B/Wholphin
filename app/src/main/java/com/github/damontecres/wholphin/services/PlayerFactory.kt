@@ -13,7 +13,9 @@ import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.Renderer
@@ -21,6 +23,7 @@ import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.upstream.DefaultAllocator
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
 import androidx.media3.exoplayer.video.VideoRendererEventListener
 import androidx.media3.extractor.DefaultExtractorsFactory
@@ -120,7 +123,30 @@ class PlayerFactory
                                 MediaExtensionStatus.MES_DISABLED -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
                                 else -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
                             }
-                        val dataSourceFactory = DefaultDataSource.Factory(context)
+                        val httpDataSourceFactory =
+                            DefaultHttpDataSource
+                                .Factory()
+                                .setConnectTimeoutMs(15_000)
+                                .setReadTimeoutMs(30_000)
+                                .setAllowCrossProtocolRedirects(true)
+                        val dataSourceFactory =
+                            DefaultDataSource.Factory(
+                                context,
+                                httpDataSourceFactory,
+                            )
+                        val loadControl =
+                            DefaultLoadControl
+                                .Builder()
+                                .setAllocator(DefaultAllocator(true, 131_072))
+                                .setBufferDurationsMs(
+                                    /* minBufferMs = */ 15_000,
+                                    /* maxBufferMs = */ 30_000,
+                                    /* bufferForPlaybackMs = */ 2_500,
+                                    /* bufferForPlaybackAfterRebufferMs = */ 5_000,
+                                ).setTargetBufferBytes(48 * 1024 * 1024)
+                                .setPrioritizeTimeOverSizeThresholds(false)
+                                .setBackBuffer(5_000, false)
+                                .build()
                         val extractorsFactory = createExtractorsFactory()
 
                         // Applied outermost so that a profile 7 track is advertised as 8.1 whichever
@@ -173,6 +199,7 @@ class PlayerFactory
 
                         ExoPlayer
                             .Builder(context)
+                            .setLoadControl(loadControl)
                             .setMediaSourceFactory(mediaSourceFactory)
                             .setRenderersFactory(renderersFactory)
                             .setTrackSelector(trackSelector)
